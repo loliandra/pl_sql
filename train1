@@ -1,0 +1,217 @@
+TRAINING PL/SQL
+
+set serveroutput on;
+declare
+	v_name varchar2(30):= 'Lola';
+	v_age number:= 23;
+begin
+	dbms_output.put_line("Меня зовут" || v_name || ", мне" || v_age || лет");
+end;
+/
+___________________________________________________________________________________________
+-- if statement
+___________________________________________________________________________________________
+set serveroutput on;
+declare 
+	v_balance number := -10;
+bedin
+	if v_balance < 0 then
+		dbms_output.put_line('Есть долг');
+	else
+		dbms_output.put_line('Долга нет');
+	end if;
+end;
+/
+___________________________________________________________________________________________
+-- case 
+___________________________________________________________________________________________
+set serveroutput on;
+declare 
+	v_status varchar2(20) := 'BLOCKED';
+	v_message varchar2(50);
+begin
+	v_message := case
+		when v_status = 'ACTIVE' then 'Абонент активен'
+		when v_status = 'BLOCKED' then 'Абонент заблокирован'
+		when v_status = 'CLOSED ' then 'Договор закрыт'
+		else 'Неизвестный статус'
+		end;
+	dbms_output.put_line(v_message);
+end;
+/
+___________________________________________________________________________________________
+
+--loops
+___________________________________________________________________________________________
+set serveroutput on;
+declare
+	 v_i number := 1;
+begin
+ loop
+	dbms_output.put_line('Число: ' || v_i);
+	v_i := v_i + 1;
+	
+	exit when v_i > 10;
+  end loop;
+end;
+/
+
+- while loops
+set serveroutput on;
+declare	
+	v_i number := 1;
+begin
+  while v_i <= 10 loop
+    dbms_output.put_line(v_i);
+	v_i = v_i + 1;
+  end loop;
+end;
+/
+___________________________________________________________________________________________
+--for loop
+___________________________________________________________________________________________
+set serveroutput on;
+declare	
+	v_i number := 1;
+begin
+  for v_i in 1..10 loop
+    dbms_output.put_line(v_i);
+  end loop;
+end;
+___________________________________________________________________________________________
+--nested loops 
+___________________________________________________________________________________________
+Метка цикла — это просто имя для цикла.
+Она нужна, когда у тебя несколько циклов, например цикл внутри цикла, и ты хочешь сказать:
+выйти не просто из ближайшего цикла, а из конкретного
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+  <<outer_loop>>
+  FOR i IN 1..3 LOOP
+
+    <<inner_loop>>
+    FOR j IN 1..3 LOOP
+      DBMS_OUTPUT.PUT_LINE('i = ' || i || ', j = ' || j);
+
+      IF i = 2 AND j = 2 THEN
+        EXIT outer_loop;
+      END IF;
+
+    END LOOP inner_loop;
+
+  END LOOP outer_loop;
+END;
+/
+___________________________________________________________________________________________
+continue
+___________________________________________________________________________________________
+EXIT = выйти из цикла полностью;
+CONTINUE = не выходить из цикла, а просто пропустить текущую итерацию.  нужен внутри циклов, чтобы пропустить текущий шаг цикла и перейти к следующему.
+
+DECLARE
+ v_inner NUMBER := 1;
+BEGIN
+<<outer_loop>>
+ FOR v_outer IN 1..10 LOOP
+  dbms_output.put_line('My outer value is : ' || v_outer );
+    v_inner := 1;
+    <<inner_loop>>
+    LOOP
+      v_inner := v_inner + 1;
+      CONTINUE outer_loop WHEN v_inner = 10;
+      dbms_output.put_line('  My inner value is : ' || v_inner );
+    END LOOP inner_loop;
+ END LOOP outer_loop;
+end;
+______________________________________________________________________________________
+PRACTISE WITH nested loop
+______________________________________________________________________________________
+SET SERVEROUTPUT ON;	
+BEGIN
+	<<outer_loop>>
+	FOR i IN 1..3 LOOP
+		<<inner_loop>>
+		FOR j IN 1..3 LOOP
+			DBMS_OUTPUT.PUT_LINE('i = ' || i || ', j = ' || j);
+			
+			IF (j = 2 ) AND (i = 2) THEN
+				EXIT outer_loop;
+			END IF;
+		END LOOP;
+	END LOOP;
+END;
+/
+
+
+
+
+______________________________________________________________________________________
+Sequence
+______________________________________________________________________________________
+Sequence нужна, чтобы автоматически генерировать уникальные номера.
+
+CREATE TABLE employees_copy AS
+SELECT * FROM employees;
+
+CREATE SEQUENCE employee_id_seq
+START WITH 300
+INCREMENT BY 1;
+
+DECLARE
+  v_new_id      employees_copy.employee_id%TYPE;
+
+  v_exists      NUMBER;
+
+  v_first_name  employees_copy.first_name%TYPE;
+  v_last_name   employees_copy.last_name%TYPE;
+  v_job_id      employees_copy.job_id%TYPE;
+  v_salary      employees_copy.salary%TYPE;
+
+  v_increase    NUMBER;
+  v_new_salary  employees_copy.salary%TYPE;
+  
+BEGIN 
+	FOR i IN 1..5 LOOP
+		v_new_id := employee_id_seq.NEXTVAL;
+		
+		INSERT INTO employees_copy
+		(employee_id, first_name, last_name, email, hire_date, job_id, salary)
+		VALUES 
+		(v_new_id, 'employee#' || v_new_id, 'temp_emp', 'temp' || v_new_id || '@mail.com', SYSDATE, 'IT_PROG', 1000);
+		
+		DBMS_OUTPUT.PUT_LINE('Inserted employee with id: ' || v_new_id);
+	END LOOP;
+	
+	FOR v_emp_id  IN 100..310 LOOP
+		SELECT COUNT(*) INTO v_exists
+		FROM employees_copy
+		WHERE employee_id = v_emp_id;
+
+		IF v_exists = 0 THEN
+			DBMS_OUTPUT.PUT_LINE('Employee ' || v_emp_id || ' not found');
+			CONTINUE;
+		END IF;
+
+		SELECT first_name, last_name, job_id, salary
+		INTO v_first_name, v_last_name, v_job_id, v_salary
+		FROM employees_copy
+		WHERE employee_id = v_emp_id;
+		
+		IF v_salary < 3000 THEN
+		v_increase := 1000;
+		ELSIF v_salary BETWEEN 3000 AND 7000 THEN
+		v_increase := 700;
+		ELSE
+		v_increase := 400;
+		END IF;
+
+		v_new_salary := v_salary + v_increase;
+		
+		UPDATE employees_copy
+		SET salary = v_new_salary
+		WHERE employee_id = v_emp_id;
+		END LOOP;
+END;
+		
